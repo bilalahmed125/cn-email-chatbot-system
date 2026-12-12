@@ -17,10 +17,11 @@ clientSocket.connect((serverName,serverPort))
 def loginInterface():
     loginPage=tk.Frame(root)
     loginPage.pack()
+    root.title("Login and Register")
     # loginPage.title("Login")
     # loginPage.geometry("600x600")
 
-    tk.Label(loginPage,text="Welcome Back!",font=("Arial",20,"bold")).pack(pady=20)
+    tk.Label(loginPage,text="Welcome!",font=("Arial",20,"bold")).pack(pady=20)
 
     tk.Label(loginPage,text="Email: ",font=("Arial",15,"bold")).pack(pady=5)
     emailField=tk.Entry(loginPage,width=35)
@@ -33,12 +34,14 @@ def loginInterface():
     loginButton=tk.Button(loginPage,text="Login",command=lambda:loginUser(emailField.get(),passwordField.get(),loginPage))
     loginButton.pack(pady=20)
 
-    registerButton=tk.Button(loginPage,text="Register",command=lambda:registerInterface())
+    registerButton=tk.Button(loginPage,text="Register",command=lambda:registerInterface(loginPage))
     registerButton.pack(pady=5)
 
-def registerInterface():
+def registerInterface(mainMenu):
+    mainMenu.pack_forget()
     registerPage=tk.Frame(root)
     registerPage.pack()
+    root.title("Register New User")
     # registerPage.title("Register")
     # registerPage.geometry("600x600")
 
@@ -55,15 +58,16 @@ def registerInterface():
     registerButton=tk.Button(registerPage,text="Register",command=lambda:registerUser(emailField.get(),passswordField.get(),registerPage))
     registerButton.pack()
 
-    backButton=tk.Button(registerPage,text="Back",command=registerPage.destroy)
+    backButton=tk.Button(registerPage,text="Back",command=lambda:registerPage.destroy() or mainMenu.pack())
     backButton.pack()
 
 
-def mainMenu():
+def mainMenu(user_email):
     mainMenu=tk.Frame(root)
     mainMenu.pack()
+    root.title("Main Menu")
 
-    heading = tk.Label(mainMenu, text="WELCOME!", font=("Arial", 18))
+    heading = tk.Label(mainMenu, text=f"WELCOME! {user_email}", font=("Arial", 18))
     heading.pack(pady=20)
 
     sendEmailButton = tk.Button(mainMenu, text="1. Send Email", command=lambda:emailInterface(mainMenu))
@@ -79,6 +83,7 @@ def emailInterface(mainMenu):
     mainMenu.pack_forget()
     emailPage = tk.Frame(root)
     emailPage.pack()
+    root.title("Compose Email")
     # emailPage.title("Compose Email")
     # emailPage.geometry('600x600')
 
@@ -105,9 +110,16 @@ def emailInterface(mainMenu):
 
     # Send Button
     sendButton = tk.Button(
-        emailPage, text = 'Send Email!',state = 'disabled', command = lambda: sendEmail(recepientEmailField.get(),emailSubjectField.get().strip() or "(No Subject)",messageInput.get("1.0", tk.END).strip(), emailPage)
+        emailPage, text = 'Send Email!',state = 'disabled', command = lambda: sendEmail(recepientEmailField.get(),emailSubjectField.get().strip() or "(No Subject)",messageInput.get("1.0", tk.END).strip(), emailPage, mainMenu)
     )
     sendButton.pack(pady = 15)
+
+    backButton = tk.Button(
+    emailPage,
+    text='← Back', command=lambda: emailPage.destroy() or mainMenu.pack(),
+    padx=15, pady=5, font=('Arial', 11, 'bold'),
+    bg='#34495E', fg='white', cursor='hand2')
+    backButton.pack(pady = 10)
 
     def validateFields(event=None):
         recipient = recepientEmailField.get().strip()
@@ -123,7 +135,7 @@ def emailInterface(mainMenu):
 
 # endregion
 
-def sendEmail(recipientEmail, subject, message,emailPage):
+def sendEmail(recipientEmail, subject, message,emailPage, mainMenu):
     data = f'{recipientEmail} |#|,| {subject} |#|,| {message}'  #combine recepient email, subject and data with custom delimeter 
     try:
 
@@ -134,7 +146,8 @@ def sendEmail(recipientEmail, subject, message,emailPage):
     except:
         messagebox.showerror("Email Delivery FAILED!", 'EMAIL COULDNT Be DELIVERED DUE To \n SOME ERROR!!!')
         emailPage.destroy()
-
+    finally:
+        mainMenu.pack()
 def loginUser(email,password,loginPage):
     email=email.strip()
     if email=="" or password=="":
@@ -147,9 +160,8 @@ def loginUser(email,password,loginPage):
         clientSocket.send(data.encode())
         response=clientSocket.recv(2048).decode()
         if response=="Login Successfull!":
-            messagebox.showinfo("Login Success","Login Successfull!")
             loginPage.destroy()
-            mainMenu()
+            mainMenu(email)
 
         else:
             messagebox.showerror("Login Failed",response)
@@ -180,6 +192,8 @@ def view_messages(mainMenu):
     mainMenu.pack_forget()
     viewMessagesPage = tk.Frame(root)
     viewMessagesPage.pack()
+    root.title("View Emails")
+    root.geometry("800x700")
     # viewMessagesPage.title("View Email")
     # viewMessagesPage.geometry('800x700')
 
@@ -242,6 +256,7 @@ def exit_app():
 # region GUI (SIMPLE)
 
 root = tk.Tk()
+root.title("Email and Chatbot Application")
 root.geometry("500x600")
 loginInterface()
 root.mainloop()
