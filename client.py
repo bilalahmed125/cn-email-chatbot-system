@@ -2,6 +2,85 @@ from socket import *
 import tkinter as tk
 from tkinter import messagebox
 
+# region COLOR THEME
+
+BG_COLOR = "#202A35"
+FRAME_COLOR = "#2B3745"
+SECONDARY_COLOR = "#344456"
+
+BUTTON_COLOR = "#496B8A"
+BUTTON_HOVER = "#587C9D"
+
+TEXT_COLOR = "#E5EAF0"
+SECONDARY_TEXT = "#AAB7C5"
+
+ENTRY_COLOR = "#19232E"
+BORDER_COLOR = "#465566"
+
+SUCCESS_COLOR = "#6F9B83"
+ERROR_COLOR = "#B56C6C"
+
+# endregion
+
+# region Styling elements
+def styleButton(button, primary=False):
+
+    if primary:
+        button.config(
+            bg=BUTTON_COLOR,
+            fg=TEXT_COLOR,
+            activebackground=BUTTON_HOVER,
+            activeforeground=TEXT_COLOR
+        )
+
+    else:
+        button.config(
+            bg=SECONDARY_COLOR,
+            fg=TEXT_COLOR,
+            activebackground=BUTTON_HOVER,
+            activeforeground=TEXT_COLOR
+        )
+    button.config(
+        relief="flat",
+        bd=0,
+        padx=12,
+        pady=7,
+        font=("Arial",10,"bold"),
+        cursor="hand2",
+        disabledforeground=TEXT_COLOR
+    )
+
+
+def styleLabel(label, heading=False):
+
+    if heading:
+        label.config(
+            bg=FRAME_COLOR,
+            fg=TEXT_COLOR,
+            font=("Arial", 18, "bold")
+        )
+
+    else:
+        label.config(
+            bg=FRAME_COLOR,
+            fg=SECONDARY_TEXT,
+            font=("Arial", 11)
+        )
+
+
+def styleEntry(entry):
+
+    entry.config(
+        bg=ENTRY_COLOR,
+        fg=TEXT_COLOR,
+        insertbackground=TEXT_COLOR,
+        relief="flat",
+        bd=0,
+        highlightthickness=1,
+        highlightbackground=BORDER_COLOR,
+        highlightcolor=BUTTON_COLOR
+    )
+# endregion
 # region SERVER INITIALIZATION
 
 serverName='Genix-14'
@@ -15,118 +94,148 @@ clientSocket.connect((serverName,serverPort))
 # region Interfaces
 
 def loginInterface():
-    loginPage=tk.Frame(root)
-    loginPage.pack()
+    loginPage = tk.Frame(root, bg=FRAME_COLOR)
+    loginPage.pack(fill="both", expand=True)
     root.title("Login and Register")
     # loginPage.title("Login")
     # loginPage.geometry("600x600")
 
-    tk.Label(loginPage,text="Welcome!",font=("Arial",20,"bold")).pack(pady=20)
+    welcomeLabel = tk.Label(loginPage,text="Welcome!",font=("Arial", 20, "bold"),bg=FRAME_COLOR,fg=TEXT_COLOR)
+    welcomeLabel.pack(pady=25)
 
-    tk.Label(loginPage,text="Email: ",font=("Arial",15,"bold")).pack(pady=5)
-    emailField=tk.Entry(loginPage,width=35)
-    emailField.pack()
+    emailLabel = tk.Label(loginPage,text="Email:")
+    styleLabel(emailLabel)
+    emailLabel.pack(pady=5)
 
-    tk.Label(loginPage,text="Password: ",font=("Arial",15,"bold")).pack(pady=5)
-    passwordField=tk.Entry(loginPage,width=35,show="*")
-    passwordField.pack()
+    emailField = tk.Entry(loginPage,width=35)
+    styleEntry(emailField)
+    emailField.pack(pady=5)
 
-    loginButton=tk.Button(loginPage,text="Login",command=lambda:loginUser(emailField.get(),passwordField.get(),loginPage))
-    loginButton.pack(pady=20)
+    passwordLabel = tk.Label(loginPage,text="Password:")
+    styleLabel(passwordLabel)
+    passwordLabel.pack(pady=5)
 
-    registerButton=tk.Button(loginPage,text="Register",command=lambda:registerInterface(loginPage))
+    passwordField = tk.Entry(loginPage,width=35, show="*")
+    styleEntry(passwordField)
+    passwordField.pack(pady=5)
+
+    loginButton = tk.Button(loginPage,text="Login",command=lambda: loginUser(emailField.get(),passwordField.get(),loginPage))
+    styleButton(loginButton, primary=True)
+    loginButton.pack(pady=15)
+
+    registerButton = tk.Button(loginPage,text="Register",command=lambda: registerInterface(loginPage))
+    styleButton(registerButton)
     registerButton.pack(pady=5)
 
 def registerInterface(mainMenu):
     mainMenu.pack_forget()
-    registerPage=tk.Frame(root)
+    registerPage = tk.Frame(root, bg=FRAME_COLOR)
     registerPage.pack()
     root.title("Register New User")
     # registerPage.title("Register")
     # registerPage.geometry("600x600")
 
-    tk.Label(registerPage,text="Create New Account!",font=("Arial",20,"bold")).pack(pady=20)
+    heading = tk.Label(registerPage,text="Create New Account!",bg=FRAME_COLOR,fg=TEXT_COLOR,font=("Arial", 20, "bold"))
+    heading.pack(pady=25)
 
-    tk.Label(registerPage,text="Email: ",font=("Arial",15,"bold")).pack(pady=5)
-    emailField=tk.Entry(registerPage,width=35)
-    emailField.pack()
+    emailLabel = tk.Label(registerPage,text="Email:")
+    styleLabel(emailLabel)
+    emailLabel.pack(pady=5)
 
-    tk.Label(registerPage,text="Password: ",font=("Arial",15,"bold")).pack(pady=5)
-    passswordField=tk.Entry(registerPage,width=35,show="*")
-    passswordField.pack()
+    emailField = tk.Entry(registerPage,width=35)
+    styleEntry(emailField)
+    emailField.pack(pady=5)
 
-    registerButton=tk.Button(registerPage,text="Register",command=lambda:registerUser(emailField.get(),passswordField.get(),registerPage))
-    registerButton.pack()
+    passwordLabel = tk.Label(registerPage,text="Password:")
+    styleLabel(passwordLabel)
+    passwordLabel.pack(pady=5)
 
-    backButton=tk.Button(registerPage,text="Back",command=lambda:registerPage.destroy() or mainMenu.pack() or root.title("Login and Register"))
-    backButton.pack()
+    passwordField = tk.Entry(registerPage,width=35,show="*")
+    styleEntry(passwordField)
+    passwordField.pack(pady=5)
+
+    registerButton = tk.Button(registerPage,text="Register",command=lambda: registerUser(emailField.get(),passwordField.get(),registerPage,mainMenu))
+    styleButton(registerButton, primary=True)
+    registerButton.pack(pady=15)
+
+    backButton = tk.Button(registerPage,text="Back",command=lambda: registerPage.destroy() or mainMenu.pack())
+    styleButton(backButton)
+    backButton.pack(pady=5)
 
 
 def mainMenu(user_email):
-    mainMenu=tk.Frame(root)
-    mainMenu.pack()
+    mainMenu = tk.Frame(root, bg=FRAME_COLOR)
+    mainMenu.pack(fill="both", expand=True)
     root.title("Main Menu")
 
-    heading = tk.Label(mainMenu, text=f"WELCOME! {user_email}", font=("Arial", 18))
-    heading.pack(pady=20)
+    heading = tk.Label(mainMenu,text="WELCOME!",font=("Arial", 22, "bold"),bg=FRAME_COLOR,fg=TEXT_COLOR)
+    heading.pack(pady=(45, 5))
 
-    sendEmailButton = tk.Button(mainMenu, text="1. Send Email", command=lambda:emailInterface(mainMenu,user_email))
-    sendEmailButton.pack(pady=5)
+    userLabel = tk.Label(mainMenu,text=user_email,font=("Arial", 11),bg=FRAME_COLOR,fg=SECONDARY_TEXT)
+    userLabel.pack(pady=(0, 35))
 
-    viewMessageButton = tk.Button(mainMenu, text="2. View Emails", command=lambda:viewEmails(mainMenu,user_email))
-    viewMessageButton.pack(pady=5)
+    sendEmailButton = tk.Button(mainMenu,text="1. Send Email",width=25,command=lambda:emailInterface(mainMenu,user_email))
+    styleButton(sendEmailButton, primary=True)
+    sendEmailButton.pack(pady=10)
 
-    exitButton = tk.Button(mainMenu, text="3. Logout", command=lambda:loginInterface() or mainMenu.destroy())
-    exitButton.pack(pady=5)
+    viewMessageButton = tk.Button(mainMenu,text="2. View Emails",width=25,command=lambda:viewEmails(mainMenu,user_email))
+    styleButton(viewMessageButton,primary=True)
+    viewMessageButton.pack(pady=10)
+
+    exitButton = tk.Button(mainMenu,text="3. Logout",width=25,command=lambda:mainMenu.destroy() or loginInterface())
+    styleButton(exitButton)
+    exitButton.pack(pady=10)
 
 def emailInterface(mainMenu, user_email):
     mainMenu.pack_forget()
-    emailPage = tk.Frame(root)
+    emailPage = tk.Frame(root,bg=FRAME_COLOR)
     emailPage.pack()
-    root.title("Compose Email")
+    heading = tk.Label(emailPage,text="Compose Email",font=("Arial", 20, "bold"),bg=FRAME_COLOR,fg=TEXT_COLOR)
+    heading.pack(pady=20)
     # emailPage.title("Compose Email")
     # emailPage.geometry('600x600')
 
     # RECEIPEINT EMAIL ENTRY
-    tk.Label(emailPage, text = "Recepient Email: ", font = ('Arial',15,'bold')).pack(pady = 5)
-    recepientEmailField = tk.Entry(emailPage, width = 35)
+    recipientLabel = tk.Label(emailPage,text="Recipient Email:")
+    styleLabel(recipientLabel)
+    recipientLabel.pack(pady=5)
+    
+    recepientEmailField = tk.Entry(emailPage,width=35)
+    styleEntry(recepientEmailField)
+    recepientEmailField.pack(pady=5)
     # recepientEmailField.insert(0,"Enter Recepient Email (example: moiz@gmail.com)")
-    recepientEmailField.pack()
-    # recepientEmail = recepientEmailField.get()
 
     # Subject
-    tk.Label(emailPage, text = 'Subject(Optional): ').pack(pady = 5)
-    emailSubjectField = tk.Entry(emailPage, width = 35)
+    subjectLabel = tk.Label(emailPage,text="Subject:")
+    styleLabel(subjectLabel)
+    subjectLabel.pack(pady=5)
+
+    emailSubjectField = tk.Entry(emailPage,width=35)
+    styleEntry(emailSubjectField)
+    emailSubjectField.pack(pady=5)
     # emailSubjectField.insert(0,"Enter a Subject here (Optional)")
-    emailSubjectField.pack()
-    # emailSubject = emailSubjectField.get()
 
     # Message
-    tk.Label(emailPage, text = 'Message: ').pack(pady = 5)
-    messageInput = tk.Text(emailPage, width = 35, height = 9)
+    messageLabel = tk.Label(emailPage, text="Message:")
+    styleLabel(messageLabel)
+    messageLabel.pack(pady=5)
+
+    messageInput = tk.Text(emailPage,width=40,height=10,bg=ENTRY_COLOR,fg=TEXT_COLOR,
+                           insertbackground=TEXT_COLOR,relief="flat",bd=0,highlightthickness=1,
+                           highlightbackground=BORDER_COLOR,highlightcolor=BUTTON_COLOR,padx=8,pady=8)
+    messageInput.pack(pady=5)
     # messageInput.insert(0,"Enter the Message here.")
-    messageInput.pack()
-    # emailMessage = messageInput.get()
 
     # Send Button
-    sendButton = tk.Button(
-        emailPage, text = 'Send Email!',state = 'disabled',
-        command = lambda: sendEmail(
-            user_email,
-            recepientEmailField.get().strip(),
-            emailSubjectField.get().strip() or "(No Subject)",
-            messageInput.get("1.0", tk.END).strip(),
-            emailPage,
-            mainMenu
-        )
-    )
-    sendButton.pack(pady = 15)
+    sendButton = tk.Button(emailPage,text="Send Email!",state="disabled",
+                           command=lambda:sendEmail(user_email,recepientEmailField.get().strip(),
+                            emailSubjectField.get().strip() or "(No Subject)",messageInput.get("1.0", tk.END).strip(),
+                            emailPage,mainMenu))
+    styleButton(sendButton,primary=True)
+    sendButton.pack(pady=15)
 
-    backButton = tk.Button(
-    emailPage,
-    text='← Back', command=lambda: emailPage.destroy() or mainMenu.pack() or root.title("Main Menu"),
-    padx=15, pady=5, font=('Arial', 11, 'bold'),
-    bg='#34495E', fg='white', cursor='hand2')
+    backButton = tk.Button(emailPage,text='← Back',command=lambda:emailPage.destroy() or mainMenu.pack() or root.title("Main Menu"))
+    styleButton(backButton)
     backButton.pack(pady = 10)
 
     def validateFields(event=None):
@@ -181,7 +290,7 @@ def loginUser(email,password,loginPage):
     except:
         messagebox.showerror("Error","Could not Connect To Server!")
 
-def registerUser(email,password,registerPage):
+def registerUser(email,password,registerPage,mainMenu):
     email=email.strip()
     if email=="" or password=="":
         messagebox.showerror("Error","Please Fill all Fields")
@@ -195,7 +304,7 @@ def registerUser(email,password,registerPage):
         if response=="User Registered Successfully!":
             messagebox.showinfo("Registration Successfull",response)
             registerPage.destroy()
-            loginInterface()
+            mainMenu.pack()
         else:
             messagebox.showerror("Registration Failed",response)
     except:
@@ -204,18 +313,19 @@ def registerUser(email,password,registerPage):
 
 def viewEmails(mainMenu, user_email):
     mainMenu.pack_forget()
-    viewMessagesPage = tk.Frame(root)
+
+    viewMessagesPage = tk.Frame(root, bg=FRAME_COLOR)
     viewMessagesPage.pack()
-    root.title("View Emails")
+
+    heading = tk.Label(viewMessagesPage,text="Your Emails",font=("Arial", 20, "bold"),bg=FRAME_COLOR,fg=TEXT_COLOR)
+    heading.pack(pady=15)
     root.geometry("800x700")
     # viewMessagesPage.title("View Email")
     # viewMessagesPage.geometry('800x700')
 
-    tk.Label(viewMessagesPage, text="Your Emails", font=('Arial', 15, 'bold')).pack(pady=10)
-
     def showReceived():
-        receivedEmailsButton.config(bg='lightblue', state ='disabled')
-        sentEmailsButton.config(bg='SystemButtonFace', state ='normal')
+        receivedEmailsButton.config(bg=BUTTON_COLOR,fg=TEXT_COLOR,disabledforeground=TEXT_COLOR,state='disabled')
+        sentEmailsButton.config(bg=SECONDARY_COLOR,fg=TEXT_COLOR,state='normal')
 
         messagesDisplay.config(state='normal')
         messagesDisplay.delete('1.0', tk.END)
@@ -236,8 +346,8 @@ def viewEmails(mainMenu, user_email):
         messagesDisplay.config(state='disabled')
     
     def showSent():
-        sentEmailsButton.config(bg = 'lightblue', state ='disabled')
-        receivedEmailsButton.config(bg = 'SystemButtonFace', state ='normal')
+        sentEmailsButton.config(bg=BUTTON_COLOR,fg=TEXT_COLOR,disabledforeground=TEXT_COLOR,state='disabled')
+        receivedEmailsButton.config(bg=SECONDARY_COLOR,fg=TEXT_COLOR,state='normal')
 
         messagesDisplay.config(state='normal')
         messagesDisplay.delete('1.0', tk.END)
@@ -262,27 +372,27 @@ def viewEmails(mainMenu, user_email):
         root.geometry("500x600")
         mainMenu.pack()
 
-    receivedEmailsButton = tk.Button(viewMessagesPage, text = 'Received Emails', width = 20, command = showReceived)
-    receivedEmailsButton.pack(pady = 5)
+    receivedEmailsButton = tk.Button(viewMessagesPage,text="Received Emails",width=20,command=showReceived)   
+    styleButton(receivedEmailsButton,primary=True)
+    receivedEmailsButton.pack(pady=5)
 
-    sentEmailsButton = tk.Button(viewMessagesPage, text = 'Sent Emails', width = 20, command = showSent)
-    sentEmailsButton.pack(pady = 5)
+    sentEmailsButton = tk.Button(viewMessagesPage,text="Sent Emails",width=20,command=showSent)
+    styleButton(sentEmailsButton)
+    sentEmailsButton.pack(pady=5)
 
-    emailTypesLabel = tk.Label(viewMessagesPage, text = "Emails Types: ", font = ('Arial', 12, 'bold'))
-    emailTypesLabel.pack(anchor = 'w', padx =(40,0), pady = (0,0))
+    emailTypesLabel = tk.Label(viewMessagesPage,text="Emails Types:",font=("Arial", 12, "bold"),bg=FRAME_COLOR,fg=TEXT_COLOR)
+    emailTypesLabel.pack(anchor="w", padx=25, pady=10)
 
-    #Text box to show emaisl
-    messagesDisplay = tk.Text(viewMessagesPage, width = 90, height = 30, state = 'disabled')
-    messagesDisplay.pack(pady = 13)
+    #Text box to show emails
+    messagesDisplay = tk.Text(viewMessagesPage,width=90,height=20,state="disabled",bg=ENTRY_COLOR,
+                              fg=TEXT_COLOR,insertbackground=TEXT_COLOR,relief="flat",bd=0,padx=10,pady=10,
+                              selectbackground=BUTTON_COLOR)
+    messagesDisplay.pack(fill="both", expand=True, padx=20, pady=5)
 
     # backButton = tk.Button(viewMessagesPage, text = 'Back', command = backButton, padx = 15, pady = 5)
-    backButton = tk.Button(
-    viewMessagesPage,
-    text='← Back', command=backButton,
-    padx=15, pady=5, font=('Arial', 11, 'bold'),
-    bg='#34495E', fg='white', cursor='hand2')
-    
-    backButton.pack(pady = 10)
+    backButton = tk.Button(viewMessagesPage,text='← Back',command=backButton)
+    styleButton(backButton)
+    backButton.pack(pady=10)
 
     showReceived()  # Show received emails by default when the page opens
 
@@ -294,6 +404,7 @@ def exit_app():
 root = tk.Tk()
 root.title("Email and Chatbot Application")
 root.geometry("500x600")
+root.configure(bg=BG_COLOR)
 loginInterface()
 root.mainloop()
 
