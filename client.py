@@ -138,7 +138,7 @@ def loginInterface():
 def registerInterface(mainMenu):
     mainMenu.pack_forget()
     registerPage = tk.Frame(root, bg=FRAME_COLOR)
-    registerPage.pack()
+    registerPage.pack(fill="both", expand=True)
     root.title("Register New User")
     # registerPage.title("Register")
     # registerPage.geometry("600x600")
@@ -168,7 +168,7 @@ def registerInterface(mainMenu):
     styleButton(registerButton, primary=True)
     registerButton.pack(pady=15)
 
-    backButton = tk.Button(registerPage,text="Back",command=lambda: registerPage.destroy() or mainMenu.pack() or root.title("Login and Register"))
+    backButton = tk.Button(registerPage,text="Back",command=lambda: registerPage.destroy() or mainMenu.pack(fill="both", expand=True) or root.title("Login and Register"))
     styleButton(backButton)
     backButton.pack(pady=5)
 
@@ -203,7 +203,7 @@ def mainMenu(user_email):
 def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
     mainMenu.pack_forget()
     emailPage = tk.Frame(root,bg=FRAME_COLOR)
-    emailPage.pack()
+    emailPage.pack(fill="both", expand=True)
     root.title("Compose Email" if not prefillRecepientEmail else "Reply To Email")
     root.geometry("500x600")
     # emailPage.title("Compose Email")
@@ -254,7 +254,7 @@ def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
         else:
             root.title("Main Menu")
             root.geometry("500x600")
-        mainMenu.pack()
+        mainMenu.pack(fill="both", expand=True)
 
     # Send Button
     sendButton = tk.Button(
@@ -269,6 +269,7 @@ def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
             isReply=bool(prefillRecepientEmail)
         )
     )
+    styleButton(sendButton, primary=True)
     sendButton.pack(pady = 15)
 
     backButton = tk.Button(
@@ -276,6 +277,7 @@ def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
     text='← Back', command=lambda: goBack(),
     padx=15, pady=5, font=('Arial', 11, 'bold'),
     bg='#34495E', fg='white', cursor='hand2')
+    styleButton(backButton)
     backButton.pack(pady = 10)
 
     def validateFields(event=None):
@@ -307,6 +309,22 @@ def chatBotInterface(mainMenu, user_email):
                           highlightbackground=BORDER_COLOR,highlightcolor=BUTTON_COLOR,padx=10, pady=10)
     chatDisplay.pack(fill="both",expand=True,pady=8,padx=15)
 
+    def loadHistory():
+        try:
+            chatSocket.send(f'LoadChat|#|,|{user_email}'.encode())
+            response = chatSocket.recv(18000).decode()
+
+            if response != 'NO_HISTORY':
+                chatDisplay.config(state='normal')
+                for item in response.split("||NEXT_CHAT||"):
+                    if "|#|,|" in item:
+                        saved_prompt, saved_reply = item.split("|#|,|", 1)
+                        chatDisplay.insert(tk.END, f"You: {saved_prompt}\n")
+                        chatDisplay.insert(tk.END, f"Gemini: {saved_reply}\n" + ("-" * 70) + "\n\n")
+                chatDisplay.see(tk.END)
+                chatDisplay.config(state='disabled')
+        except:
+                pass
     promptEntry = tk.Entry(chatPage, width=55, font=("Arial", 11))
     styleEntry(promptEntry)
     promptEntry.pack(pady=8)
@@ -324,7 +342,7 @@ def chatBotInterface(mainMenu, user_email):
         root.update()      #show your message immediately while waiting for geminni
         
         try:
-            chatSocket.send(prompt.encode())
+            chatSocket.send(f"AskChat|#|,|{user_email}|#|,|{prompt}".encode())
             aiReply = chatSocket.recv(8900).decode()
         except:
             aiReply = 'ERROR COULDNT CONNECT TO CHATBOT SERVER'
@@ -340,12 +358,12 @@ def chatBotInterface(mainMenu, user_email):
 
     #pressing enter also is considered as sendButton/sends prompt
     promptEntry.bind('<Return>',sendPrompt)
-
+    loadHistory()
     def goBack():
         chatPage.destroy()
         root.title('Main Menu')
         root.geometry('500x600')
-        mainMenu.pack()
+        mainMenu.pack(fill="both", expand=True)
 
     backButton = tk.Button(chatPage, text="← Back", command=goBack)
     styleButton(backButton)
@@ -367,14 +385,14 @@ def sendEmail(senderEmail, recipientEmail, subject, message, emailPage, mainMenu
             else:
                 root.title("Main Menu")
                 root.geometry("500x600")
-            mainMenu.pack()
+            mainMenu.pack(fill="both", expand=True)
         else:
             messagebox.showerror("Email Delivery FAILED!", response)    #this will keep the email page open so user can try again or edit the email and send it again
 
     except:
         messagebox.showerror("Email Delivery FAILED!", 'EMAIL COULDNT Be DELIVERED DUE To \n SOME ERROR!!!')
         emailPage.destroy()
-        mainMenu.pack()
+        mainMenu.pack(fill="both", expand=True)
 
 def loginUser(email,password,loginPage):
     email=email.strip()
@@ -410,7 +428,7 @@ def registerUser(email,password,registerPage,mainMenu):
         if response=="User Registered Successfully!":
             messagebox.showinfo("Registration Successfull",response)
             registerPage.destroy()
-            mainMenu.pack()
+            mainMenu.pack(fill="both", expand=True)
         else:
             messagebox.showerror("Registration Failed",response)
     except:
@@ -421,7 +439,7 @@ def viewEmails(mainMenu, user_email):
     mainMenu.pack_forget()
 
     viewMessagesPage = tk.Frame(root, bg=FRAME_COLOR)
-    viewMessagesPage.pack()
+    viewMessagesPage.pack(fill="both", expand=True)
 
     heading = tk.Label(viewMessagesPage,text="Your Emails",font=("Arial", 20, "bold"),bg=FRAME_COLOR,fg=TEXT_COLOR)
     heading.pack(pady=15)

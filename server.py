@@ -28,6 +28,13 @@ def database_Connection_Creation():
                       Email_Subject text not null,
                       Message text not null,
                       Sent_Time timestamp default current_timestamp)""")
+    
+    cursor.execute("""create table if not exists ChatHistory(
+                      Chat_Id integer primary key autoincrement,
+                      User_Email text not null,
+                      User_Prompt text not null,
+                      Bot_Reply text not null,
+                      Sent_Time timestamp default current_timestamp)""")
 
     connection.commit()
     connection.close()
@@ -189,16 +196,53 @@ def askGemini(prompt):
             return "Gemini API rate limit exceeded. Please try again later."
         return f"Error communicating with Gemini API: {errorMsg}"
 
+def saveChat(user_email,user_prompt, bot_reply):
+    connection = sqlite3.connect("Email_Database.db")
+    cursor = connection.cursor()
+    cursor.execute(
+        "INSERT INTO ChatHistory (User_Email, User_Prompt, Bot_Reply) VALUES (?, ?, ?)",
+        (user_email.strip().lower(), user_prompt, bot_reply)
+    )
+    connection.commit()
+    connection.close()
+
+def getChatHistory(user_email):
+    connection = sqlite3.connect("Email_Database.db")
+    cursor = connection.cursor()
+    cursor.execute(
+        "SELECT User_Prompt, Bot_Reply FROM ChatHistory WHERE User_Email = ? ORDER BY Chat_Id ASC",
+        (user_email.strip().lower(),)
+    )
+    chatHistory = cursor.fetchall()
+    connection.close()
+
+    if not chatHistory:
+        return "NO_HISTORY"
+
+    records = [f"{prompt}|#|,|{reply}" for prompt, reply in chatHistory]
+    return "||NEXT_CHAT||".join(records)
+
 def HandleGeminiClient(chatConn,addr):
     print(f'[CHATBOT] Connection established with {addr}')
     while True:
         try:
-            prompt = chatConn.recv(4096).decode().strip()
-            if not prompt:
+            data = chatConn.recv(4096).decode().strip()
+            if not data:
                 print(f'[CHATBOT] Connection Broken with {addr}')
                 break
-            reply = askGemini(prompt)
-            chatConn.send(reply.encode())
+            parts = data.split('|#|,|',2)
+            action = parts[0]
+
+            if action == 'LoadChat':
+                user_email = parts[1]
+                history = getChatHistory(user_email)
+                chatConn.send(history.encode())
+            elif action == 'AskChat':
+                user_email = parts[1]
+                prompt = parts[2]
+                reply = askGemini(prompt)
+                saveChat(user_email,prompt, reply)
+                chatConn.send(reply.encode())
         except Exception as e:
             print(f'[CHATBOT] Client {addr} error: {e}')
             break
