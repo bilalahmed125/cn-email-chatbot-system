@@ -58,7 +58,7 @@ def registerInterface(mainMenu):
     registerButton=tk.Button(registerPage,text="Register",command=lambda:registerUser(emailField.get(),passswordField.get(),registerPage))
     registerButton.pack()
 
-    backButton=tk.Button(registerPage,text="Back",command=lambda:registerPage.destroy() or mainMenu.pack())
+    backButton=tk.Button(registerPage,text="Back",command=lambda:registerPage.destroy() or mainMenu.pack() or root.title("Login and Register"))
     backButton.pack()
 
 
@@ -76,7 +76,7 @@ def mainMenu(user_email):
     viewMessageButton = tk.Button(mainMenu, text="2. View Messages", command=lambda:view_messages(mainMenu))
     viewMessageButton.pack(pady=5)
 
-    exitButton = tk.Button(mainMenu, text="3. Exit", command=exit_app)
+    exitButton = tk.Button(mainMenu, text="3. Logout", command=lambda:loginInterface() or mainMenu.destroy())
     exitButton.pack(pady=5)
 
 def emailInterface(mainMenu, user_email):
@@ -124,7 +124,7 @@ def emailInterface(mainMenu, user_email):
 
     backButton = tk.Button(
     emailPage,
-    text='← Back', command=lambda: emailPage.destroy() or mainMenu.pack(),
+    text='← Back', command=lambda: emailPage.destroy() or mainMenu.pack() or root.title("Main Menu"),
     padx=15, pady=5, font=('Arial', 11, 'bold'),
     bg='#34495E', fg='white', cursor='hand2')
     backButton.pack(pady = 10)
@@ -195,6 +195,7 @@ def registerUser(email,password,registerPage):
         if response=="User Registered Successfully!":
             messagebox.showinfo("Registration Successfull",response)
             registerPage.destroy()
+            loginInterface()
         else:
             messagebox.showerror("Registration Failed",response)
     except:
@@ -237,6 +238,8 @@ def view_messages(mainMenu):
 
     def backButton():
         viewMessagesPage.destroy()
+        root.title("Main Menu")
+        root.geometry("500x600")
         mainMenu.pack()
 
     receivedEmailsButton = tk.Button(viewMessagesPage, text = 'Received Emails', width = 20, command = showReceived)
