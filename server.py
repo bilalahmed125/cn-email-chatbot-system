@@ -181,15 +181,38 @@ def HandleClient(connectionSocket, addr):
             break
     connectionSocket.close()
 
-def askGemini(prompt):
+def askGemini(user_email,prompt):
     if not gemini_client:
         return "Gemini API key not configured!"
     try:
+        connection = sqlite3.connect("Email_Database.db")
+        cursor = connection.cursor()
+        
+        cursor.execute(
+            "SELECT User_Prompt, Bot_Reply FROM ChatHistory WHERE User_Email = ? ORDER BY Chat_Id DESC LIMIT 5",
+            (user_email.strip().lower(),)
+        )
+
+        recentRows = cursor.fetchall()
+        connection.close()
+
+        recentRows.reverse()                #reverse the chronological order (oldest -> newest)
+
+        conversation = ""
+        for old_prompt, old_reply in recentRows:
+            conversation += f"User: {old_prompt}\nAssistant: {old_reply}\n\n"
+
+        fullPrompt=(
+            f"Previous conversation:\n{conversation}\n"
+            f"Current User Message: {prompt}"
+        )
+
         response = gemini_client.models.generate_content(
             model='gemini-3.5-flash-lite',
-            contents = prompt
+            contents = fullPrompt
         )
         return response.text.strip()
+    
     except Exception as e:
         errorMsg = str(e)
         if '429' in errorMsg or "RESOURCE_EXHAUSTED" in errorMsg:
@@ -240,7 +263,7 @@ def HandleGeminiClient(chatConn,addr):
             elif action == 'AskChat':
                 user_email = parts[1]
                 prompt = parts[2]
-                reply = askGemini(prompt)
+                reply = askGemini(user_email,prompt)
                 saveChat(user_email,prompt, reply)
                 chatConn.send(reply.encode())
         except Exception as e:
