@@ -74,13 +74,6 @@ def save_Email(sender_email, receipient_email, subject, message):       #this fu
 
     return "Email Sent!"                #Success mesg return
 
-database_Connection_Creation()
-portNumber = 10010 
-serverSocket = socket(AF_INET,SOCK_STREAM) 
-serverSocket.bind(("", portNumber)) 
-serverSocket.listen(1) 
-print("\n\t EMAIL SERVER IS READY!!!\n") 
-
 def getEmails(user_email, requestType):
     connection = sqlite3.connect('Email_Database.db')
     cursor = connection.cursor()
@@ -120,59 +113,74 @@ def getEmails(user_email, requestType):
     return '\n\n'.join(formatted_emails)
 
 
-while True: 
-    connectionSocket, addr = serverSocket.accept() 
+def HandleClient(connectionSocket, addr):
     print(f"Connection established with {addr}") 
+    while True:
+        try:
+            data = connectionSocket.recv(2048).decode()
+            if not data:
+                print(f'Connection Broken with {addr}')
+                break
+            splitMSG = data.strip().split('|#|,|')
+            requestType = splitMSG[0]
+            if requestType=="Register":
+                email   = splitMSG[1]
+                password = splitMSG[2]
     
-    while True:             # Keep reading it until client closes connection (perssisstent connnection)         
-        data = connectionSocket.recv(2048).decode() 
-        if not data:        #client closed the window or discconnected
-            print("Connection Broken")
-            break;
-        
-        splitMSG = data.strip().split('|#|,|')
-        requestType=splitMSG[0]
-
-        if requestType=="Register":
-            email   = splitMSG[1]
-            password = splitMSG[2]
-
-            result=register_User(email,password)
-
-            connectionSocket.send(result.encode())
-
-        elif requestType=="Login":
-            email = splitMSG[1]
-            password = splitMSG[2]
-
-            result=login_User(email,password)
-
-            if result:
-                connectionSocket.send("Login Successfull!".encode())
+                result=register_User(email,password)
+    
+                connectionSocket.send(result.encode())
+    
+            elif requestType=="Login":
+                email = splitMSG[1]
+                password = splitMSG[2]
+    
+                result=login_User(email,password)
+    
+                if result:
+                    connectionSocket.send("Login Successfull!".encode())
+                else:
+                    connectionSocket.send("Invalid Credentials!".encode())
+            
+            elif requestType=="Send":
+                sender_email = splitMSG[1]
+                receipient_email = splitMSG[2]
+                subject = splitMSG[3]
+                message = splitMSG[4]
+    
+                result=save_Email(sender_email, receipient_email, subject, message)
+    
+                connectionSocket.send(result.encode())
+    
+            elif requestType=="ViewReceived":
+                user_email = splitMSG[1]
+                result = getEmails(user_email, 'ViewReceived')
+                connectionSocket.send(result.encode())
+    
+            elif requestType=="ViewSent":
+                user_email = splitMSG[1]
+                result = getEmails(user_email, 'ViewSent')
+                connectionSocket.send(result.encode())
+    
             else:
-                connectionSocket.send("Invalid Credentials!".encode())
-        
-        elif requestType=="Send":
-            sender_email = splitMSG[1]
-            receipient_email = splitMSG[2]
-            subject = splitMSG[3]
-            message = splitMSG[4]
-
-            result=save_Email(sender_email, receipient_email, subject, message)
-
-            connectionSocket.send(result.encode())
-
-        elif requestType=="ViewReceived":
-            user_email = splitMSG[1]
-            result = getEmails(user_email, 'ViewReceived')
-            connectionSocket.send(result.encode())
-
-        elif requestType=="ViewSent":
-            user_email = splitMSG[1]
-            result = getEmails(user_email, 'ViewSent')
-            connectionSocket.send(result.encode())
-
-        else:
-            connectionSocket.send("Invalid Request!".encode())
-
+                connectionSocket.send("Invalid Request!".encode())
+        except Exception as e:
+            print(f"Client {addr} error: {e}")
+            break
     connectionSocket.close()
+
+
+database_Connection_Creation()
+portNumber = 10010 
+serverSocket = socket(AF_INET,SOCK_STREAM) 
+serverSocket.bind(("", portNumber)) 
+serverSocket.listen(5) 
+print("\n\t EMAIL SERVER IS READY!!!\n") 
+
+while True: 
+    connectionSocket, addr = serverSocket.accept()      #main thread only accepst new clients
+    
+    clientThread = threading.Thread(target = HandleClient, args = (connectionSocket, addr), daemon=True)
+
+    clientThread.start()
+    

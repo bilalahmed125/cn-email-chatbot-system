@@ -4,7 +4,7 @@ from tkinter import messagebox
 
 # region SERVER INITIALIZATION
 
-serverName='localhost'
+serverName='Genix-14'
 serverPort=10010
 
 clientSocket=socket(AF_INET,SOCK_STREAM)
@@ -296,7 +296,5 @@ root.title("Email and Chatbot Application")
 root.geometry("500x600")
 loginInterface()
 root.mainloop()
-
-
 
 # endregion
