@@ -103,14 +103,9 @@ def getEmails(user_email, requestType):
     label = 'From' if requestType == 'ViewReceived' else 'To'
     for email in emails:
         otherPerson, subject, message, sent_time = email
-        block = (
-            f'{label}: {otherPerson}   |   Time: {sent_time}\n'
-            f'\tSubject: {subject}\n'
-            f'Message: {message}\n'
-            + ('-' * 50)
-        )
-        formatted_emails.append(block)
-    return '\n\n'.join(formatted_emails)
+        record = f'{otherPerson}|#|,|{subject}|#|,|{message}|#|,|{sent_time}'
+        formatted_emails.append(record)
+    return '||NEXT_EMAIL||'.join(formatted_emails)
 
 
 def HandleClient(connectionSocket, addr):
@@ -183,4 +178,3 @@ while True:
     clientThread = threading.Thread(target = HandleClient, args = (connectionSocket, addr), daemon=True)
 
     clientThread.start()
-    
