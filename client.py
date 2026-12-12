@@ -14,10 +14,73 @@ clientSocket.connect((serverName,serverPort))
 
 # region Interfaces
 
-def emailInterface():
-    emailPage = tk.Toplevel(root)
-    emailPage.title("Compose Email")
-    emailPage.geometry('600x600')
+def loginInterface():
+    loginPage=tk.Frame(root)
+    loginPage.pack()
+    # loginPage.title("Login")
+    # loginPage.geometry("600x600")
+
+    tk.Label(loginPage,text="Welcome Back!",font=("Arial",20,"bold")).pack(pady=20)
+
+    tk.Label(loginPage,text="Email: ",font=("Arial",15,"bold")).pack(pady=5)
+    emailField=tk.Entry(loginPage,width=35)
+    emailField.pack()
+
+    tk.Label(loginPage,text="Password: ",font=("Arial",15,"bold")).pack(pady=5)
+    passwordField=tk.Entry(loginPage,width=35,show="*")
+    passwordField.pack()
+
+    loginButton=tk.Button(loginPage,text="Login",command=lambda:loginUser(emailField.get(),passwordField.get(),loginPage))
+    loginButton.pack(pady=20)
+
+    registerButton=tk.Button(loginPage,text="Register",command=lambda:registerInterface())
+    registerButton.pack(pady=5)
+
+def registerInterface():
+    registerPage=tk.Frame(root)
+    registerPage.pack()
+    # registerPage.title("Register")
+    # registerPage.geometry("600x600")
+
+    tk.Label(registerPage,text="Create New Account!",font=("Arial",20,"bold")).pack(pady=20)
+
+    tk.Label(registerPage,text="Email: ",font=("Arial",15,"bold")).pack(pady=5)
+    emailField=tk.Entry(registerPage,width=35)
+    emailField.pack()
+
+    tk.Label(registerPage,text="Password: ",font=("Arial",15,"bold")).pack(pady=5)
+    passswordField=tk.Entry(registerPage,width=35,show="*")
+    passswordField.pack()
+
+    registerButton=tk.Button(registerPage,text="Register",command=lambda:registerUser(emailField.get(),passswordField.get(),registerPage))
+    registerButton.pack()
+
+    backButton=tk.Button(registerPage,text="Back",command=registerPage.destroy)
+    backButton.pack()
+
+
+def mainMenu():
+    mainMenu=tk.Frame(root)
+    mainMenu.pack()
+
+    heading = tk.Label(mainMenu, text="WELCOME!", font=("Arial", 18))
+    heading.pack(pady=20)
+
+    sendEmailButton = tk.Button(mainMenu, text="1. Send Email", command=lambda:emailInterface(mainMenu))
+    sendEmailButton.pack(pady=5)
+
+    viewMessageButton = tk.Button(mainMenu, text="2. View Messages", command=lambda:view_messages(mainMenu))
+    viewMessageButton.pack(pady=5)
+
+    exitButton = tk.Button(mainMenu, text="3. Exit", command=exit_app)
+    exitButton.pack(pady=5)
+
+def emailInterface(mainMenu):
+    mainMenu.pack_forget()
+    emailPage = tk.Frame(root)
+    emailPage.pack()
+    # emailPage.title("Compose Email")
+    # emailPage.geometry('600x600')
 
     # RECEIPEINT EMAIL ENTRY
     tk.Label(emailPage, text = "Recepient Email: ", font = ('Arial',15,'bold')).pack(pady = 5)
@@ -72,11 +135,53 @@ def sendEmail(recipientEmail, subject, message,emailPage):
         messagebox.showerror("Email Delivery FAILED!", 'EMAIL COULDNT Be DELIVERED DUE To \n SOME ERROR!!!')
         emailPage.destroy()
 
-    
-def view_messages():
-    viewMessagesPage = tk.Toplevel(root)
-    viewMessagesPage.title("View Email")
-    viewMessagesPage.geometry('800x700')
+def loginUser(email,password,loginPage):
+    email=email.strip()
+    if email=="" or password=="":
+        messagebox.showerror("Error","Please Fill all Fields")
+        return
+
+    data=f"Login|#|,|{email}|#|,|{password}"
+
+    try:
+        clientSocket.send(data.encode())
+        response=clientSocket.recv(2048).decode()
+        if response=="Login Successfull!":
+            messagebox.showinfo("Login Success","Login Successfull!")
+            loginPage.destroy()
+            mainMenu()
+
+        else:
+            messagebox.showerror("Login Failed",response)
+    except:
+        messagebox.showerror("Error","Could not Connect To Server!")
+
+def registerUser(email,password,registerPage):
+    email=email.strip()
+    if email=="" or password=="":
+        messagebox.showerror("Error","Please Fill all Fields")
+        return
+
+    data=f"Register|#|,|{email}|#|,|{password}"
+
+    try:
+        clientSocket.send(data.encode())
+        response=clientSocket.recv(2048).decode()
+        if response=="User Registered Successfully!":
+            messagebox.showinfo("Registration Successfull",response)
+            registerPage.destroy()
+        else:
+            messagebox.showerror("Registration Failed",response)
+    except:
+        messagebox.showerror("Error","Could Not Connect to Server!")
+
+
+def view_messages(mainMenu):
+    mainMenu.pack_forget()
+    viewMessagesPage = tk.Frame(root)
+    viewMessagesPage.pack()
+    # viewMessagesPage.title("View Email")
+    # viewMessagesPage.geometry('800x700')
 
     tk.Label(viewMessagesPage, text="Your Emails", font=('Arial', 15, 'bold')).pack(pady=10)
 
@@ -105,6 +210,7 @@ def view_messages():
 
     def backButton():
         viewMessagesPage.destroy()
+        mainMenu.pack()
 
     receivedEmailsButton = tk.Button(viewMessagesPage, text = 'Received Emails', width = 20, command = showReceived)
     receivedEmailsButton.pack(pady = 5)
@@ -136,24 +242,10 @@ def exit_app():
 # region GUI (SIMPLE)
 
 root = tk.Tk()
-root.title("My Email Application")
 root.geometry("500x600")
-
-heading = tk.Label(root, text="WELCOME!", font=("Arial", 18))
-heading.pack(pady=20)
-
-sendEmailButton = tk.Button(root, text="1. Send Email", command=emailInterface)
-sendEmailButton.pack(pady=5)
-
-viewMessageButton = tk.Button(root, text="2. View Messages", command=view_messages)
-viewMessageButton.pack(pady=5)
-
-exitButton = tk.Button(root, text="3. Exit", command=exit_app)
-exitButton.pack(pady=5)
-
+loginInterface()
 root.mainloop()
 
+
+
 # endregion
-
-
-
