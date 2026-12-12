@@ -73,7 +73,7 @@ def mainMenu(user_email):
     sendEmailButton = tk.Button(mainMenu, text="1. Send Email", command=lambda:emailInterface(mainMenu,user_email))
     sendEmailButton.pack(pady=5)
 
-    viewMessageButton = tk.Button(mainMenu, text="2. View Messages", command=lambda:view_messages(mainMenu))
+    viewMessageButton = tk.Button(mainMenu, text="2. View Emails", command=lambda:viewEmails(mainMenu,user_email))
     viewMessageButton.pack(pady=5)
 
     exitButton = tk.Button(mainMenu, text="3. Logout", command=lambda:loginInterface() or mainMenu.destroy())
@@ -202,7 +202,7 @@ def registerUser(email,password,registerPage):
         messagebox.showerror("Error","Could Not Connect to Server!")
 
 
-def view_messages(mainMenu):
+def viewEmails(mainMenu, user_email):
     mainMenu.pack_forget()
     viewMessagesPage = tk.Frame(root)
     viewMessagesPage.pack()
@@ -222,7 +222,17 @@ def view_messages(mainMenu):
         emailTypesLabel.config(text = "Emails Types: Received Emails")
         
         #messagesDisplay.insert(tk.END, "____REVEIVED EMAILS_____\n\n")
-        # (Later::::: FETCH RECEIVED EMALS FROM SERVER AND DISPLAY THEM HERE)
+        try:
+            data = f'ViewReceived|#|,|{user_email}'
+            clientSocket.send(data.encode())
+            response = clientSocket.recv(8192).decode()
+            if response == "No Emails Found!":
+                messagesDisplay.insert(tk.END, "No received Emails yet!")
+            else:
+                messagesDisplay.insert(tk.END, response)
+        except:
+            messagesDisplay.insert(tk.END, "Error fetching received emails from the server.")
+
         messagesDisplay.config(state='disabled')
     
     def showSent():
@@ -233,7 +243,17 @@ def view_messages(mainMenu):
         messagesDisplay.delete('1.0', tk.END)
         emailTypesLabel.config(text = "Emails Types: Sent Emails")
         #messagesDisplay.insert(tk.END, "____SENT EMAILS_____\n\n")
-        # (Later::::: FETCH SENT EMALS FROM SERVER AND DISPLAY THEM HERE)
+        try:
+            data = f'ViewSent|#|,|{user_email}'
+            clientSocket.send(data.encode())
+            response = clientSocket.recv(8192).decode()
+            if response == "No Emails Found!":
+                messagesDisplay.insert(tk.END, "No sent Emails yet!")
+            else:
+                messagesDisplay.insert(tk.END, response)
+        except:
+            messagesDisplay.insert(tk.END, "Error fetching sent emails from the server.")
+
         messagesDisplay.config(state='disabled')
 
     def backButton():
@@ -252,7 +272,7 @@ def view_messages(mainMenu):
     emailTypesLabel.pack(anchor = 'w', padx =(40,0), pady = (0,0))
 
     #Text box to show emaisl
-    messagesDisplay = tk.Text(viewMessagesPage, width = 80, height = 30, state = 'disabled')
+    messagesDisplay = tk.Text(viewMessagesPage, width = 90, height = 30, state = 'disabled')
     messagesDisplay.pack(pady = 13)
 
     # backButton = tk.Button(viewMessagesPage, text = 'Back', command = backButton, padx = 15, pady = 5)

@@ -80,6 +80,44 @@ serverSocket.bind(("", portNumber))
 serverSocket.listen(1) 
 print("\n\t EMAIL SERVER IS READY!!!\n") 
 
+def getEmails(user_email, requestType):
+    connection = sqlite3.connect('Email_Database.db')
+    cursor = connection.cursor()
+
+    user_email = user_email.strip().lower()
+
+    if requestType == 'ViewReceived':
+        cursor.execute(
+            'Select Sender_Email, Email_Subject, Message, Sent_Time from Emails ' \
+        'where Recepient_Email = ? Order by email_id DESC',
+            (user_email,)
+        )
+    elif requestType == 'ViewSent':
+        cursor.execute(
+            'Select Recepient_Email, Email_Subject, Message, Sent_Time from Emails ' 
+            'where Sender_Email = ? Order by email_id DESC',
+            (user_email,)
+        )
+
+    emails = cursor.fetchall()
+    connection.close()
+
+    if not emails:
+        return "No Emails Found!"
+
+    formatted_emails = []
+    label = 'From' if requestType == 'ViewReceived' else 'To'
+    for email in emails:
+        otherPerson, subject, message, sent_time = email
+        block = (
+            f'{label}: {otherPerson}   |   Time: {sent_time}\n'
+            f'\tSubject: {subject}\n'
+            f'Message: {message}\n'
+            + ('-' * 50)
+        )
+        formatted_emails.append(block)
+    return '\n\n'.join(formatted_emails)
+
 while True: 
     connectionSocket, addr = serverSocket.accept() 
     print(f"Connection established with {addr}") 
@@ -90,7 +128,7 @@ while True:
             print("Connection Broken")
             break;
         
-        splitMSG = data.split('|#|,|').strip()
+        splitMSG = data.strip().split('|#|,|')
         requestType=splitMSG[0]
 
         if requestType=="Register":
@@ -121,6 +159,17 @@ while True:
             result=save_Email(sender_email, receipient_email, subject, message)
 
             connectionSocket.send(result.encode())
+
+        elif requestType=="ViewReceived":
+            user_email = splitMSG[1]
+            result = getEmails(user_email, 'ViewReceived')
+            connectionSocket.send(result.encode())
+
+        elif requestType=="ViewSent":
+            user_email = splitMSG[1]
+            result = getEmails(user_email, 'ViewSent')
+            connectionSocket.send(result.encode())
+
         else:
             connectionSocket.send("Invalid Request!".encode())
 
