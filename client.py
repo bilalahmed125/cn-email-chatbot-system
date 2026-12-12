@@ -92,6 +92,11 @@ serverPort=10010
 clientSocket=socket(AF_INET,SOCK_STREAM)
 clientSocket.connect((serverName,serverPort))
 
+#below is the connection details for chatbot server 
+chatPort = 10055
+chatSocket = socket(AF_INET, SOCK_STREAM)
+chatSocket.connect((serverName,chatPort))
+
 # endregion
 
 # region Interfaces
@@ -187,7 +192,11 @@ def mainMenu(user_email):
     styleButton(viewMessageButton,primary=True)
     viewMessageButton.pack(pady=10)
 
-    logoutButton = tk.Button(mainMenu,text="3. Logout",width=25,command=lambda:mainMenu.destroy() or loginInterface())
+    chatbotButton = tk.Button(mainMenu, text="3. AI Chatbot", width=25,command=lambda: chatBotInterface(mainMenu, user_email))
+    styleButton(chatbotButton, primary=True)
+    chatbotButton.pack(pady=10)
+
+    logoutButton = tk.Button(mainMenu,text="4. Logout",width=25,command=lambda:mainMenu.destroy() or loginInterface())
     styleButton(logoutButton)
     logoutButton.pack(pady=10)
 
@@ -281,6 +290,66 @@ def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
     recepientEmailField.bind("<KeyRelease>", validateFields)
     messageInput.bind("<KeyRelease>", validateFields)
 
+
+def chatBotInterface(mainMenu, user_email):
+    mainMenu.pack_forget()
+    chatPage = tk.Frame(root, bg=FRAME_COLOR)
+    chatPage.pack(fill="both", expand=True)
+    root.title("Gemini AI Chatbot")
+    root.geometry('700x650')
+
+    heading = tk.Label(chatPage, text="Gemini AI Assistant")
+    styleLabel(heading, heading=True)
+    heading.pack(pady=15)
+
+    chatDisplay = tk.Text(chatPage, width=78, height=25, state="disabled", wrap="word",bg=ENTRY_COLOR,
+                          fg=TEXT_COLOR,insertbackground=TEXT_COLOR,relief="flat", bd=0,highlightthickness=1,
+                          highlightbackground=BORDER_COLOR,highlightcolor=BUTTON_COLOR,padx=10, pady=10)
+    chatDisplay.pack(fill="both",expand=True,pady=8,padx=15)
+
+    promptEntry = tk.Entry(chatPage, width=55, font=("Arial", 11))
+    styleEntry(promptEntry)
+    promptEntry.pack(pady=8)
+
+    def sendPrompt(event=None):
+        prompt = promptEntry.get().strip()
+        if not prompt:
+            return
+
+        promptEntry.delete(0,tk.END)
+        chatDisplay.config(state='normal')
+        chatDisplay.insert(tk.END, f'You: {prompt}\n')
+        chatDisplay.see(tk.END)
+        chatDisplay.config(state='disabled')
+        root.update()      #show your message immediately while waiting for geminni
+        
+        try:
+            chatSocket.send(prompt.encode())
+            aiReply = chatSocket.recv(8900).decode()
+        except:
+            aiReply = 'ERROR COULDNT CONNECT TO CHATBOT SERVER'
+
+        chatDisplay.config(state='normal')
+        chatDisplay.insert(tk.END,f'Gemini: {aiReply}\n' + ('-'*79) + '\n\n')
+        chatDisplay.see(tk.END)
+        chatDisplay.config(state='disabled')
+
+    sendButton = tk.Button(chatPage,text="Ask Gemini",command=sendPrompt)
+    styleButton(sendButton, primary=True)
+    sendButton.pack(pady=5)
+
+    #pressing enter also is considered as sendButton/sends prompt
+    promptEntry.bind('<Return>',sendPrompt)
+
+    def goBack():
+        chatPage.destroy()
+        root.title('Main Menu')
+        root.geometry('500x600')
+        mainMenu.pack()
+
+    backButton = tk.Button(chatPage, text="← Back", command=goBack)
+    styleButton(backButton)
+    backButton.pack(pady=10)
 # endregion
 
 def sendEmail(senderEmail, recipientEmail, subject, message, emailPage, mainMenu,isReply = False):
@@ -469,5 +538,5 @@ root.configure(bg=BG_COLOR)
 loginInterface()
 root.mainloop()
 clientSocket.close()
-
+chatSocket.close()
 # endregion

@@ -1,6 +1,16 @@
 from socket import * 
 import sqlite3
 import threading 
+import os
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()               #load gemini api key from the local env file
+api_key = os.getenv("GEMINI_API_KEY")   
+
+gemini_client = genai.Client(api_key=api_key) if api_key else None
+
+
 
 def database_Connection_Creation():
     connection=sqlite3.connect("Email_Database.db")
@@ -164,17 +174,60 @@ def HandleClient(connectionSocket, addr):
             break
     connectionSocket.close()
 
+def askGemini(prompt):
+    if not gemini_client:
+        return "Gemini API key not configured!"
+    try:
+        response = gemini_client.models.generate_content(
+            model='gemini-3.5-flash-lite',
+            contents = prompt
+        )
+        return response.text.strip()
+    except Exception as e:
+        errorMsg = str(e)
+        if '429' in errorMsg or "RESOURCE_EXHAUSTED" in errorMsg:
+            return "Gemini API rate limit exceeded. Please try again later."
+        return f"Error communicating with Gemini API: {errorMsg}"
+
+def HandleGeminiClient(chatConn,addr):
+    print(f'[CHATBOT] Connection established with {addr}')
+    while True:
+        try:
+            prompt = chatConn.recv(4096).decode().strip()
+            if not prompt:
+                print(f'[CHATBOT] Connection Broken with {addr}')
+                break
+            reply = askGemini(prompt)
+            chatConn.send(reply.encode())
+        except Exception as e:
+            print(f'[CHATBOT] Client {addr} error: {e}')
+            break
+    chatConn.close()
+
+def startChatbotServer():
+    chatPort = 10055
+    chatServerSocket = socket(AF_INET,SOCK_STREAM)
+    chatServerSocket.bind(('',chatPort))
+    chatServerSocket.listen(5)
+    print(f"\t CHATBOT SERVER IS READY ON PORT {chatPort} !!!!\n")
+
+    while True:
+        chatConn,addr = chatServerSocket.accept()
+        threading.Thread(target=HandleGeminiClient, args = (chatConn,addr),daemon = True).start()
+
+def startEmailServer():
+    portNumber = 10010 
+    serverSocket = socket(AF_INET,SOCK_STREAM) 
+    serverSocket.bind(("", portNumber)) 
+    serverSocket.listen(5) 
+    print(f"\n\t EMAIL SERVER IS READY ON PORT {portNumber}!!!\n") 
+
+    while True: 
+        connectionSocket, addr = serverSocket.accept()      #main thread only accepst new clients
+        clientThread = threading.Thread(target = HandleClient, args = (connectionSocket, addr), daemon=True)
+        clientThread.start()
+
 
 database_Connection_Creation()
-portNumber = 10010 
-serverSocket = socket(AF_INET,SOCK_STREAM) 
-serverSocket.bind(("", portNumber)) 
-serverSocket.listen(5) 
-print("\n\t EMAIL SERVER IS READY!!!\n") 
-
-while True: 
-    connectionSocket, addr = serverSocket.accept()      #main thread only accepst new clients
-    
-    clientThread = threading.Thread(target = HandleClient, args = (connectionSocket, addr), daemon=True)
-
-    clientThread.start()
+threading.Thread(target=startEmailServer,daemon=True).start()
+startChatbotServer()
