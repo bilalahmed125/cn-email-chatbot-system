@@ -1,5 +1,6 @@
 from socket import * 
 import sqlite3
+import threading 
 
 def database_Connection_Creation():
     connection=sqlite3.connect("Email_Database.db")
@@ -117,6 +118,7 @@ def getEmails(user_email, requestType):
         )
         formatted_emails.append(block)
     return '\n\n'.join(formatted_emails)
+
 
 while True: 
     connectionSocket, addr = serverSocket.accept() 
