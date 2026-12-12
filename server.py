@@ -55,6 +55,24 @@ def login_User(email,password):
 
     return False
 
+def save_Email(sender_email, receipient_email, subject, message):       #this function will save the email in the database and return success or failure message
+    connection = sqlite3.connect("Email_Database.db")
+    cursor = connection.cursor()
+
+    sender = sender_email.strip().lower()
+    receipient = receipient_email.strip().lower()
+
+    cursor.execute("SELECT * FROM Users WHERE Email = ?", (receipient,))     #Checks if the receipient email is registered or not
+    if cursor.fetchone() is None:               
+        connection.close()
+        return "Receipient Email Doest NOT EXIST!"
+    cursor.execute("INSERT into Emails (Sender_Email, Recepient_Email, Email_Subject, Message) values (?, ?, ?, ?)",
+                    (sender, receipient, subject, message))
+    connection.commit()
+    connection.close()
+
+    return "Email Sent!"                #Success mesg return
+
 database_Connection_Creation()
 portNumber = 10010 
 serverSocket = socket(AF_INET,SOCK_STREAM) 
@@ -72,7 +90,7 @@ while True:
             print("Connection Broken")
             break;
         
-        splitMSG = data.split('|#|,|') 
+        splitMSG = data.split('|#|,|').strip()
         requestType=splitMSG[0]
 
         if requestType=="Register":
@@ -93,7 +111,16 @@ while True:
                 connectionSocket.send("Login Successfull!".encode())
             else:
                 connectionSocket.send("Invalid Credentials!".encode())
+        
+        elif requestType=="Send":
+            sender_email = splitMSG[1]
+            receipient_email = splitMSG[2]
+            subject = splitMSG[3]
+            message = splitMSG[4]
 
+            result=save_Email(sender_email, receipient_email, subject, message)
+
+            connectionSocket.send(result.encode())
         else:
             connectionSocket.send("Invalid Request!".encode())
 

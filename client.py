@@ -70,7 +70,7 @@ def mainMenu(user_email):
     heading = tk.Label(mainMenu, text=f"WELCOME! {user_email}", font=("Arial", 18))
     heading.pack(pady=20)
 
-    sendEmailButton = tk.Button(mainMenu, text="1. Send Email", command=lambda:emailInterface(mainMenu))
+    sendEmailButton = tk.Button(mainMenu, text="1. Send Email", command=lambda:emailInterface(mainMenu,user_email))
     sendEmailButton.pack(pady=5)
 
     viewMessageButton = tk.Button(mainMenu, text="2. View Messages", command=lambda:view_messages(mainMenu))
@@ -79,7 +79,7 @@ def mainMenu(user_email):
     exitButton = tk.Button(mainMenu, text="3. Exit", command=exit_app)
     exitButton.pack(pady=5)
 
-def emailInterface(mainMenu):
+def emailInterface(mainMenu, user_email):
     mainMenu.pack_forget()
     emailPage = tk.Frame(root)
     emailPage.pack()
@@ -110,7 +110,15 @@ def emailInterface(mainMenu):
 
     # Send Button
     sendButton = tk.Button(
-        emailPage, text = 'Send Email!',state = 'disabled', command = lambda: sendEmail(recepientEmailField.get(),emailSubjectField.get().strip() or "(No Subject)",messageInput.get("1.0", tk.END).strip(), emailPage, mainMenu)
+        emailPage, text = 'Send Email!',state = 'disabled',
+        command = lambda: sendEmail(
+            user_email,
+            recepientEmailField.get().strip(),
+            emailSubjectField.get().strip() or "(No Subject)",
+            messageInput.get("1.0", tk.END).strip(),
+            emailPage,
+            mainMenu
+        )
     )
     sendButton.pack(pady = 15)
 
@@ -135,19 +143,24 @@ def emailInterface(mainMenu):
 
 # endregion
 
-def sendEmail(recipientEmail, subject, message,emailPage, mainMenu):
-    data = f'{recipientEmail} |#|,| {subject} |#|,| {message}'  #combine recepient email, subject and data with custom delimeter 
+def sendEmail(senderEmail, recipientEmail, subject, message, emailPage, mainMenu):
+    data = f'Send|#|,|{senderEmail}|#|,|{recipientEmail}|#|,|{subject}|#|,|{message}'  #combine recepient email, subject and data with custom delimeter 
     try:
 
         clientSocket.send(data.encode())                            #SEND data TO THE SERVER
-        messagebox.showinfo("Email Delivery Success", "EMAIL SUCCESSFULLY DELIVERED!")
-        emailPage.destroy()
+        response = clientSocket.recv(2048).decode()
+        if response == "Email Sent!":               #if email sent successfully then show success message and go back to main menu
+            messagebox.showinfo("Email Delivery Success", "EMAIL SUCCESSFULLY DELIVERED!")
+            emailPage.destroy()
+            mainMenu.pack()
+        else:
+            messagebox.showerror("Email Delivery FAILED!", response)    #this will keep the email page open so user can try again or edit the email and send it again
 
     except:
         messagebox.showerror("Email Delivery FAILED!", 'EMAIL COULDNT Be DELIVERED DUE To \n SOME ERROR!!!')
         emailPage.destroy()
-    finally:
         mainMenu.pack()
+
 def loginUser(email,password,loginPage):
     email=email.strip()
     if email=="" or password=="":
