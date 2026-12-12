@@ -74,7 +74,61 @@ def sendEmail(recipientEmail, subject, message,emailPage):
 
     
 def view_messages():
-    messagebox.showinfo("Messages", "View Messages Selected!")
+    viewMessagesPage = tk.Toplevel(root)
+    viewMessagesPage.title("View Email")
+    viewMessagesPage.geometry('800x700')
+
+    tk.Label(viewMessagesPage, text="Your Emails", font=('Arial', 15, 'bold')).pack(pady=10)
+
+    def showReceived():
+        receivedEmailsButton.config(bg='lightblue', state ='disabled')
+        sentEmailsButton.config(bg='SystemButtonFace', state ='normal')
+
+        messagesDisplay.config(state='normal')
+        messagesDisplay.delete('1.0', tk.END)
+        emailTypesLabel.config(text = "Emails Types: Received Emails")
+        
+        #messagesDisplay.insert(tk.END, "____REVEIVED EMAILS_____\n\n")
+        # (Later::::: FETCH RECEIVED EMALS FROM SERVER AND DISPLAY THEM HERE)
+        messagesDisplay.config(state='disabled')
+    
+    def showSent():
+        sentEmailsButton.config(bg = 'lightblue', state ='disabled')
+        receivedEmailsButton.config(bg = 'SystemButtonFace', state ='normal')
+
+        messagesDisplay.config(state='normal')
+        messagesDisplay.delete('1.0', tk.END)
+        emailTypesLabel.config(text = "Emails Types: Sent Emails")
+        #messagesDisplay.insert(tk.END, "____SENT EMAILS_____\n\n")
+        # (Later::::: FETCH SENT EMALS FROM SERVER AND DISPLAY THEM HERE)
+        messagesDisplay.config(state='disabled')
+
+    def backButton():
+        viewMessagesPage.destroy()
+
+    receivedEmailsButton = tk.Button(viewMessagesPage, text = 'Received Emails', width = 20, command = showReceived)
+    receivedEmailsButton.pack(pady = 5)
+
+    sentEmailsButton = tk.Button(viewMessagesPage, text = 'Sent Emails', width = 20, command = showSent)
+    sentEmailsButton.pack(pady = 5)
+
+    emailTypesLabel = tk.Label(viewMessagesPage, text = "Emails Types: ", font = ('Arial', 12, 'bold'))
+    emailTypesLabel.pack(anchor = 'w', padx =(40,0), pady = (0,0))
+
+    #Text box to show emaisl
+    messagesDisplay = tk.Text(viewMessagesPage, width = 80, height = 30, state = 'disabled')
+    messagesDisplay.pack(pady = 13)
+
+    # backButton = tk.Button(viewMessagesPage, text = 'Back', command = backButton, padx = 15, pady = 5)
+    backButton = tk.Button(
+    viewMessagesPage,
+    text='← Back', command=backButton,
+    padx=15, pady=5, font=('Arial', 11, 'bold'),
+    bg='#34495E', fg='white', cursor='hand2')
+    
+    backButton.pack(pady = 10)
+
+    showReceived()  # Show received emails by default when the page opens
 
 def exit_app():
     root.destroy()
