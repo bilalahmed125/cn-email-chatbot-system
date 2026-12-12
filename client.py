@@ -100,8 +100,6 @@ def loginInterface():
     loginPage = tk.Frame(root, bg=FRAME_COLOR)
     loginPage.pack(fill="both", expand=True)
     root.title("Login and Register")
-    # loginPage.title("Login")
-    # loginPage.geometry("600x600")
 
     welcomeLabel = tk.Label(loginPage,text="Welcome!",font=("Arial", 20, "bold"),bg=FRAME_COLOR,fg=TEXT_COLOR)
     welcomeLabel.pack(pady=25)
@@ -113,6 +111,7 @@ def loginInterface():
     emailField = tk.Entry(loginPage,width=35)
     styleEntry(emailField)
     emailField.pack(pady=5)
+    emailField.bind("<Return>",lambda event:passwordField.focus())
 
     passwordLabel = tk.Label(loginPage,text="Password:")
     styleLabel(passwordLabel)
@@ -121,6 +120,7 @@ def loginInterface():
     passwordField = tk.Entry(loginPage,width=35, show="*")
     styleEntry(passwordField)
     passwordField.pack(pady=5)
+    passwordField.bind("<Return>",lambda event:loginUser(emailField.get(),passwordField.get(),loginPage))
 
     loginButton = tk.Button(loginPage,text="Login",command=lambda: loginUser(emailField.get(),passwordField.get(),loginPage))
     styleButton(loginButton, primary=True)
@@ -148,6 +148,7 @@ def registerInterface(mainMenu):
     emailField = tk.Entry(registerPage,width=35)
     styleEntry(emailField)
     emailField.pack(pady=5)
+    emailField.bind("<Return>",lambda event:passwordField.focus())
 
     passwordLabel = tk.Label(registerPage,text="Password:")
     styleLabel(passwordLabel)
@@ -156,12 +157,13 @@ def registerInterface(mainMenu):
     passwordField = tk.Entry(registerPage,width=35,show="*")
     styleEntry(passwordField)
     passwordField.pack(pady=5)
+    passwordField.bind("<Return>",lambda event: registerUser(emailField.get(),passwordField.get(),registerPage,mainMenu))
 
     registerButton = tk.Button(registerPage,text="Register",command=lambda: registerUser(emailField.get(),passwordField.get(),registerPage,mainMenu))
     styleButton(registerButton, primary=True)
     registerButton.pack(pady=15)
 
-    backButton = tk.Button(registerPage,text="Back",command=lambda: registerPage.destroy() or mainMenu.pack())
+    backButton = tk.Button(registerPage,text="Back",command=lambda: registerPage.destroy() or mainMenu.pack() or root.title("Login and Register"))
     styleButton(backButton)
     backButton.pack(pady=5)
 
@@ -185,9 +187,9 @@ def mainMenu(user_email):
     styleButton(viewMessageButton,primary=True)
     viewMessageButton.pack(pady=10)
 
-    exitButton = tk.Button(mainMenu,text="3. Logout",width=25,command=lambda:mainMenu.destroy() or loginInterface())
-    styleButton(exitButton)
-    exitButton.pack(pady=10)
+    logoutButton = tk.Button(mainMenu,text="3. Logout",width=25,command=lambda:mainMenu.destroy() or loginInterface())
+    styleButton(logoutButton)
+    logoutButton.pack(pady=10)
 
 def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
     mainMenu.pack_forget()
@@ -206,6 +208,7 @@ def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
     recepientEmailField = tk.Entry(emailPage,width=35)
     styleEntry(recepientEmailField)
     recepientEmailField.pack(pady=5)
+    recepientEmailField.bind("<Return>",lambda event: emailSubjectField.focus())
     # recepientEmailField.insert(0,"Enter Recepient Email (example: moiz@gmail.com)")
     
     if prefillRecepientEmail:           #prefill recepient email if opened from reply button
@@ -220,6 +223,7 @@ def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
     emailSubjectField = tk.Entry(emailPage,width=35)
     styleEntry(emailSubjectField)
     emailSubjectField.pack(pady=5)
+    emailSubjectField.bind("<Return>",lambda event:messageInput.focus())
     # emailSubjectField.insert(0,"Enter a Subject here (Optional)")
 
     # Message
