@@ -4,7 +4,10 @@ from tkinter import messagebox
 
 # region SERVER INITIALIZATION
 
-serverName='Genix-14'
+serverName= gethostname()  #this is the Host Name resolution where the host name(computer name) is used to get the IP address of the server.
+#We will use this concept in our demo when we will be running the server and client on different computers in the same network
+# gethostname() will only work when client and sevrer are running on the same machine.
+
 serverPort=10010
 
 clientSocket=socket(AF_INET,SOCK_STREAM)
@@ -79,11 +82,12 @@ def mainMenu(user_email):
     exitButton = tk.Button(mainMenu, text="3. Logout", command=lambda:loginInterface() or mainMenu.destroy())
     exitButton.pack(pady=5)
 
-def emailInterface(mainMenu, user_email):
+def emailInterface(mainMenu, user_email, prefillRecepientEmail=''):
     mainMenu.pack_forget()
     emailPage = tk.Frame(root)
     emailPage.pack()
-    root.title("Compose Email")
+    root.title("Compose Email" if not prefillRecepientEmail else "Reply To Email")
+    root.geometry("500x600")
     # emailPage.title("Compose Email")
     # emailPage.geometry('600x600')
 
@@ -93,6 +97,10 @@ def emailInterface(mainMenu, user_email):
     # recepientEmailField.insert(0,"Enter Recepient Email (example: moiz@gmail.com)")
     recepientEmailField.pack()
     # recepientEmail = recepientEmailField.get()
+    
+    if prefillRecepientEmail:           #prefill recepient email if opened from reply button
+        recepientEmailField.insert(0, prefillRecepientEmail)
+        recepientEmailField.config(state='readonly')  #disable editing if prefilled
 
     # Subject
     tk.Label(emailPage, text = 'Subject(Optional): ').pack(pady = 5)
@@ -108,6 +116,16 @@ def emailInterface(mainMenu, user_email):
     messageInput.pack()
     # emailMessage = messageInput.get()
 
+    def goBack():
+        emailPage.destroy()
+        if root.title() == "Reply To Email":
+            root.title("View Emails")
+            root.geometry("800x700")
+        else:
+            root.title("Main Menu")
+            root.geometry("500x600")
+        mainMenu.pack()
+
     # Send Button
     sendButton = tk.Button(
         emailPage, text = 'Send Email!',state = 'disabled',
@@ -117,14 +135,15 @@ def emailInterface(mainMenu, user_email):
             emailSubjectField.get().strip() or "(No Subject)",
             messageInput.get("1.0", tk.END).strip(),
             emailPage,
-            mainMenu
+            mainMenu,
+            isReply = bool(prefillRecepientEmail)  #passess true if prefillRecepientEmail isnt empty
         )
     )
     sendButton.pack(pady = 15)
 
     backButton = tk.Button(
     emailPage,
-    text='← Back', command=lambda: emailPage.destroy() or mainMenu.pack() or root.title("Main Menu"),
+    text='← Back', command=lambda: goBack(),
     padx=15, pady=5, font=('Arial', 11, 'bold'),
     bg='#34495E', fg='white', cursor='hand2')
     backButton.pack(pady = 10)
@@ -143,7 +162,7 @@ def emailInterface(mainMenu, user_email):
 
 # endregion
 
-def sendEmail(senderEmail, recipientEmail, subject, message, emailPage, mainMenu):
+def sendEmail(senderEmail, recipientEmail, subject, message, emailPage, mainMenu,isReply = False):
     data = f'Send|#|,|{senderEmail}|#|,|{recipientEmail}|#|,|{subject}|#|,|{message}'  #combine recepient email, subject and data with custom delimeter 
     try:
 
@@ -152,6 +171,12 @@ def sendEmail(senderEmail, recipientEmail, subject, message, emailPage, mainMenu
         if response == "Email Sent!":               #if email sent successfully then show success message and go back to main menu
             messagebox.showinfo("Email Delivery Success", "EMAIL SUCCESSFULLY DELIVERED!")
             emailPage.destroy()
+            if isReply:
+                root.title("View Emails")
+                root.geometry("800x700")
+            else:
+                root.title("Main Menu")
+                root.geometry("500x600")
             mainMenu.pack()
         else:
             messagebox.showerror("Email Delivery FAILED!", response)    #this will keep the email page open so user can try again or edit the email and send it again
@@ -229,7 +254,23 @@ def viewEmails(mainMenu, user_email):
             if response == "No Emails Found!":
                 messagesDisplay.insert(tk.END, "No received Emails yet!")
             else:
-                messagesDisplay.insert(tk.END, response)
+                emails = response.split('||NEXT_EMAIL||')
+                for email in emails:
+                    otherPerson, subject, message, sent_time = email.split('|#|,|')
+
+                    messagesDisplay.insert(tk.END, f"From: {otherPerson}   |   Time: {sent_time}\n")
+                    messagesDisplay.insert(tk.END, f"\tSubject: {subject}\n")
+                    messagesDisplay.insert(tk.END, f"Message: {message}\n")
+
+                    replyButton = tk.Button(
+                        messagesDisplay,
+                        text="↩ Reply",
+                        bg="#2E86C1", fg="white", font=('Arial', 9, 'bold'),
+                        command=lambda sender=otherPerson: emailInterface(viewMessagesPage, user_email, prefillRecepientEmail=sender)
+                    )
+                    messagesDisplay.window_create(tk.END, window=replyButton)
+                    messagesDisplay.insert(tk.END, '\n' + '-'*80 + '\n\n')
+
         except:
             messagesDisplay.insert(tk.END, "Error fetching received emails from the server.")
 
@@ -250,7 +291,14 @@ def viewEmails(mainMenu, user_email):
             if response == "No Emails Found!":
                 messagesDisplay.insert(tk.END, "No sent Emails yet!")
             else:
-                messagesDisplay.insert(tk.END, response)
+                emails = response.split("||NEXT_EMAIL||")
+                for email in emails:
+                    otherPerson, subject, message, sent_time = email.split("|#|,|")
+
+                    messagesDisplay.insert(tk.END, f"To: {otherPerson}   |   Time: {sent_time}\n")
+                    messagesDisplay.insert(tk.END, f"\tSubject: {subject}\n")
+                    messagesDisplay.insert(tk.END, f"Message: {message}\n")
+                    messagesDisplay.insert(tk.END, ("-" * 79) + "\n\n")
         except:
             messagesDisplay.insert(tk.END, "Error fetching sent emails from the server.")
 
@@ -296,5 +344,6 @@ root.title("Email and Chatbot Application")
 root.geometry("500x600")
 loginInterface()
 root.mainloop()
+clientSocket.close()
 
 # endregion
