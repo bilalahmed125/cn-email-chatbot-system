@@ -17,8 +17,15 @@ SECONDARY_TEXT = "#AAB7C5"
 ENTRY_COLOR = "#19232E"
 BORDER_COLOR = "#465566"
 
-SUCCESS_COLOR = "#6F9B83"
+SUCCESS_COLOR = "#62CF93"
 ERROR_COLOR = "#B56C6C"
+HEADING_COLOR = "#C8E717"
+
+GEMINI_BLUE = "#4285F4"
+GEMINI_CYAN = "#669DF6"
+GEMINI_ORANGE = "#F9AB00"
+GEMINI_CORAL = "#F28B65"
+GEMINI_RED = "#EA4335"
 
 # endregion
 
@@ -308,6 +315,22 @@ def chatBotInterface(mainMenu, user_email):
                           fg=TEXT_COLOR,insertbackground=TEXT_COLOR,relief="flat", bd=0,highlightthickness=1,
                           highlightbackground=BORDER_COLOR,highlightcolor=BUTTON_COLOR,padx=10, pady=10)
     chatDisplay.pack(fill="both",expand=True,pady=8,padx=15)
+    chatDisplay.tag_configure("You",foreground=SUCCESS_COLOR,font=("Arial", 10, "bold"))
+
+    chatDisplay.tag_configure("GeminiBlue", foreground=GEMINI_BLUE, font=("Arial", 10, "bold"))
+    chatDisplay.tag_configure("GeminiCyan", foreground=GEMINI_CYAN, font=("Arial", 10, "bold"))
+    chatDisplay.tag_configure("GeminiOrange", foreground=GEMINI_ORANGE, font=("Arial", 10, "bold"))
+    chatDisplay.tag_configure("GeminiCoral", foreground=GEMINI_CORAL, font=("Arial", 10, "bold"))
+    chatDisplay.tag_configure("GeminiRed", foreground=GEMINI_RED, font=("Arial", 10, "bold"))
+
+    def insertGeminiLabel():
+        chatDisplay.insert(tk.END, "G", "GeminiBlue")
+        chatDisplay.insert(tk.END, "e", "GeminiCyan")
+        chatDisplay.insert(tk.END, "m", "GeminiOrange")
+        chatDisplay.insert(tk.END, "i", "GeminiOrange")
+        chatDisplay.insert(tk.END, "n", "GeminiCoral")
+        chatDisplay.insert(tk.END, "i", "GeminiRed")
+        chatDisplay.insert(tk.END, ": ", "GeminiRed")
 
     def loadHistory():
         try:
@@ -319,8 +342,11 @@ def chatBotInterface(mainMenu, user_email):
                 for item in response.split("||NEXT_CHAT||"):
                     if "|#|,|" in item:
                         saved_prompt, saved_reply = item.split("|#|,|", 1)
-                        chatDisplay.insert(tk.END, f"You: {saved_prompt}\n")
-                        chatDisplay.insert(tk.END, f"Gemini: {saved_reply}\n" + ("-" * 70) + "\n\n")
+                        chatDisplay.insert(tk.END, "You: ", "You")
+                        chatDisplay.insert(tk.END, f"{saved_prompt}\n")
+
+                        insertGeminiLabel()
+                        chatDisplay.insert(tk.END, f"{saved_reply}\n" + ("-" * 70) + "\n\n")
                 chatDisplay.see(tk.END)
                 chatDisplay.config(state='disabled')
         except:
@@ -336,7 +362,8 @@ def chatBotInterface(mainMenu, user_email):
 
         promptEntry.delete(0,tk.END)
         chatDisplay.config(state='normal')
-        chatDisplay.insert(tk.END, f'You: {prompt}\n')
+        chatDisplay.insert(tk.END, "You: ", "You")
+        chatDisplay.insert(tk.END, f"{prompt}\n")
         chatDisplay.see(tk.END)
         chatDisplay.config(state='disabled')
         root.update()      #show your message immediately while waiting for geminni
@@ -348,7 +375,8 @@ def chatBotInterface(mainMenu, user_email):
             aiReply = 'ERROR COULDNT CONNECT TO CHATBOT SERVER'
 
         chatDisplay.config(state='normal')
-        chatDisplay.insert(tk.END,f'Gemini: {aiReply}\n' + ('-'*79) + '\n\n')
+        insertGeminiLabel()
+        chatDisplay.insert(tk.END, f"{aiReply}\n" + ('-'*79) + '\n\n')
         chatDisplay.see(tk.END)
         chatDisplay.config(state='disabled')
 
@@ -372,6 +400,9 @@ def chatBotInterface(mainMenu, user_email):
 
 def sendEmail(senderEmail, recipientEmail, subject, message, emailPage, mainMenu,isReply = False):
     data = f'Send|#|,|{senderEmail}|#|,|{recipientEmail}|#|,|{subject}|#|,|{message}'  #combine recepient email, subject and data with custom delimeter 
+    if senderEmail==recipientEmail:
+        messagebox.showerror("Error","Got No firends? Sorry cant email yourself!")
+        return 
     try:
 
         clientSocket.send(data.encode())                            #SEND data TO THE SERVER
@@ -468,9 +499,17 @@ def viewEmails(mainMenu, user_email):
                 for email in emails:
                     otherPerson, subject, message, sent_time = email.split('|#|,|')
 
-                    messagesDisplay.insert(tk.END, f"From: {otherPerson}   |   Time: {sent_time}\n")
-                    messagesDisplay.insert(tk.END, f"\tSubject: {subject}\n")
-                    messagesDisplay.insert(tk.END, f"Message: {message}\n")
+                    messagesDisplay.insert(tk.END, "From: ", "heading")
+                    messagesDisplay.insert(tk.END, f"{otherPerson}   |   ")
+
+                    messagesDisplay.insert(tk.END, "Time: ", "heading")
+                    messagesDisplay.insert(tk.END, f"{sent_time}\n")
+
+                    messagesDisplay.insert(tk.END, "\tSubject: ", "heading")
+                    messagesDisplay.insert(tk.END, f"{subject}\n")
+
+                    messagesDisplay.insert(tk.END, "Message: ", "heading")
+                    messagesDisplay.insert(tk.END, f"{message}\n")
 
                     replyButton = tk.Button(
                         messagesDisplay,
@@ -505,9 +544,17 @@ def viewEmails(mainMenu, user_email):
                 for email in emails:
                     otherPerson, subject, message, sent_time = email.split("|#|,|")
 
-                    messagesDisplay.insert(tk.END, f"To: {otherPerson}   |   Time: {sent_time}\n")
-                    messagesDisplay.insert(tk.END, f"\tSubject: {subject}\n")
-                    messagesDisplay.insert(tk.END, f"Message: {message}\n")
+                    messagesDisplay.insert(tk.END, "From: ", "heading")
+                    messagesDisplay.insert(tk.END, f"{otherPerson}   |   ")
+
+                    messagesDisplay.insert(tk.END, "Time: ", "heading")
+                    messagesDisplay.insert(tk.END, f"{sent_time}\n")
+
+                    messagesDisplay.insert(tk.END, "\tSubject: ", "heading")
+                    messagesDisplay.insert(tk.END, f"{subject}\n")
+
+                    messagesDisplay.insert(tk.END, "Message: ", "heading")
+                    messagesDisplay.insert(tk.END, f"{message}\n")
                     messagesDisplay.insert(tk.END, ("-" * 79) + "\n\n")
         except:
             messagesDisplay.insert(tk.END, "Error fetching sent emails from the server.")
@@ -537,6 +584,8 @@ def viewEmails(mainMenu, user_email):
                               selectbackground=BUTTON_COLOR)
     messagesDisplay.pack(fill="both", expand=True, padx=20, pady=5)
 
+    messagesDisplay.tag_configure("heading",foreground=HEADING_COLOR,font=("Arial", 10, "bold"))
+    
     # backButton = tk.Button(viewMessagesPage, text = 'Back', command = backButton, padx = 15, pady = 5)
     backButton = tk.Button(viewMessagesPage,text='← Back',command=backButton)
     styleButton(backButton)
